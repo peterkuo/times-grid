@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Times Grid — a calm visual dot-array manipulative for understanding the 9×9 multiplication table, commutativity, family practice, and missing factors offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Times Grid">
+  <meta property="og:description" content="Explore multiplication as clean dot arrays. Swap 7×8 and 8×7, practice missing factors, listen to gentle marimba rhythm, and track familiarity with zero pressure.">
+  <title>Times Grid</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="fatalBanner" class="fatal-banner" role="alert" hidden>
+    <p data-text="fatalText">Something went wrong.</p>
+    <div class="fatal-actions">
+      <button id="fatalReload" type="button" data-text="fatalReload">Reload</button>
+      <button id="fatalReset" type="button" data-text="fatalReset">Reset saved data</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">Times Grid</strong>
+        <span class="meta-line" dir="ltr"><small id="version"></small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <div class="top-actions">
+        <button id="shareBtn" class="icon-btn" type="button" aria-label="Share link" title="Share link">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 8a3 3 0 1 0-2.83-4H13a3 3 0 0 0 .17 1l-5.34 3.1A3 3 0 1 0 7.83 14l5.34 3.1a3 3 0 1 0 .99-1.72L8.82 12.3a3 3 0 0 0 0-1.6l5.34-3.09A3 3 0 0 0 16 8Z"/></svg>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-pressed="true" aria-label="Sound" title="Sound">
+          <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn help-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="panel stage-panel" aria-label="Multiplication dot array">
+        <div class="eq-bar">
+          <div class="eq-display" dir="ltr" aria-live="polite">
+            <span id="eqA" class="eq-num">7</span>
+            <span class="eq-op">×</span>
+            <span id="eqB" class="eq-num">8</span>
+            <span class="eq-op">=</span>
+            <span id="eqProd" class="eq-num eq-prod">56</span>
+          </div>
+          <div class="eq-actions">
+            <button id="swapBtn" class="pill-btn" type="button" aria-label="Swap factors">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h11l-3-3"/><path d="m18 7-3 3"/><path d="M17 17H6l3 3"/><path d="m6 17 3-3"/></svg>
+              <span data-text="swap">Swap</span>
+            </button>
+            <button id="playBtn" class="pill-btn primary-pill" type="button" aria-label="Count by rows">
+              <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5L8 5.5Z"/></svg>
+              <svg class="ico-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+              <span id="playLabel" data-text="playRows">Count rows</span>
+            </button>
+          </div>
+        </div>
+
+        <p id="eqCaption" class="eq-caption" aria-live="polite">7 rows × 8 dots = 56</p>
+
+        <div class="tray-wrap" dir="ltr">
+          <div class="axis-corner" aria-hidden="true">×</div>
+          <div id="trayColAxis" class="axis-top" aria-hidden="true"></div>
+          <div id="trayRowAxis" class="axis-left" aria-hidden="true"></div>
+          <div class="dot-stage">
+            <div id="ghostFrame" class="ghost-frame" aria-hidden="true"></div>
+            <div id="areaFrame" class="area-frame" aria-hidden="true"></div>
+            <div id="dotGrid" class="dot-grid" role="grid" aria-label="9 by 9 dot grid"></div>
+          </div>
+        </div>
+
+        <p id="swapNote" class="swap-note" dir="ltr" aria-live="polite">7 × 8 = 8 × 7 = 56</p>
+      </section>
+
+      <aside class="panel side-panel">
+        <div class="mode-switch" role="tablist" aria-label="Practice mode">
+          <button id="modeExplore" class="mode-btn" type="button" role="tab" aria-selected="true" data-text="modeExplore">Explore</button>
+          <button id="modeMissing" class="mode-btn" type="button" role="tab" aria-selected="false" data-text="modeMissing">Missing</button>
+        </div>
+
+        <div id="exploreBox" class="control-card">
+          <div class="stepper-row" dir="ltr">
+            <div class="stepper">
+              <span class="stepper-label" data-text="rowsLabel">Rows</span>
+              <div class="stepper-controls">
+                <button id="aDec" type="button" aria-label="Decrease rows">−</button>
+                <output id="aVal">7</output>
+                <button id="aInc" type="button" aria-label="Increase rows">+</button>
+              </div>
+            </div>
+            <div class="stepper">
+              <span class="stepper-label" data-text="colsLabel">Per row</span>
+              <div class="stepper-controls">
+                <button id="bDec" type="button" aria-label="Decrease dots per row">−</button>
+                <output id="bVal">8</output>
+                <button id="bInc" type="button" aria-label="Increase dots per row">+</button>
+              </div>
+            </div>
+          </div>
+          <button id="randomBtn" class="soft-btn wide-btn" type="button" data-text="randomPair">Pick another</button>
+        </div>
+
+        <div id="missingBox" class="control-card" hidden>
+          <div class="slot-switch" role="group" aria-label="Question type">
+            <button id="slotMix" class="slot-btn" type="button" aria-pressed="true" data-text="slotMix">Mix</button>
+            <button id="slotFactor" class="slot-btn" type="button" aria-pressed="false" data-text="slotFactor">Factor (?×8)</button>
+            <button id="slotProduct" class="slot-btn" type="button" aria-pressed="false" data-text="slotProduct">Product (=?)</button>
+          </div>
+          <div id="choices" class="choice-grid" dir="ltr"></div>
+          <p id="quizStatus" class="quiz-status" role="status" aria-live="polite"></p>
+          <div class="quiz-actions">
+            <button id="hintBtn" class="soft-btn" type="button" data-text="hint">Hint</button>
+            <button id="nextBtn" class="primary-btn" type="button" data-text="nextQuestion">Next</button>
+          </div>
+        </div>
+
+        <div class="family-box">
+          <div class="section-head">
+            <span class="section-title" data-text="familiesLabel">Tables</span>
+            <button id="famAll" class="text-btn" type="button" data-text="allTables">All</button>
+          </div>
+          <div id="familyChips" class="family-chips" role="group" aria-label="Select multiplication tables" dir="ltr"></div>
+        </div>
+
+        <div class="heat-box">
+          <div class="section-head">
+            <span class="section-title" data-text="heatmapLabel">9×9 familiarity</span>
+            <span id="heatCount" class="heat-count" dir="ltr">0 / 81</span>
+          </div>
+          <div class="heat-wrap" dir="ltr">
+            <div class="heat-corner" aria-hidden="true"></div>
+            <div id="heatColAxis" class="heat-top" aria-hidden="true"></div>
+            <div id="heatRowAxis" class="heat-left" aria-hidden="true"></div>
+            <div id="heatGrid" class="heat-grid" role="grid" aria-label="9 by 9 familiarity map"></div>
+          </div>
+          <div class="heat-legend">
+            <span data-text="legendNew">New</span>
+            <span class="swatches" aria-hidden="true">
+              <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>
+            </span>
+            <span data-text="legendSteady">Steady</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-hidden="true"></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-body">
+      <p data-text="helpArea"></p>
+      <p data-text="helpRhythm"></p>
+      <p data-text="helpPractice"></p>
+      <p data-text="helpHeat"></p>
+    </div>
+
+    <div class="prefs-box">
+      <h3 data-text="prefsTitle">Preferences</h3>
+      <div class="pref-row">
+        <span data-text="prefSoundLabel">Marimba pulse</span>
+        <button id="prefSoundToggle" class="soft-btn" type="button" data-text="soundOn">On</button>
+      </div>
+      <div class="pref-row">
+        <span data-text="prefClearLabel">Familiarity map</span>
+        <div class="pref-actions">
+          <button id="clearHeatBtn" class="soft-btn danger-soft" type="button" data-text="clearHeat">Clear progress</button>
+          <button id="undoHeatBtn" class="soft-btn" type="button" data-text="undo" hidden>Undo</button>
+        </div>
+      </div>
+      <p id="clearStatus" class="pref-status" role="status"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="times-grid.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=times-grid&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
