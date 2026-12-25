@@ -26,8 +26,8 @@
 - 2026-12-25 以 `v001 · Beta` 首版建立；轉正（移除 `Beta` 標記）前須依規定通過 5 角色黑盒假人驗貨（Persona QA）。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 本機 Local 測試清單（`catalog.local` / `webApps.html`）於發布時透過 `catalog.mjs --add` 登記並刷新。
-- GitHub 公開目錄（`webApps`）採投遞箱模式排隊（`publish-app.mjs times-grid --publish --queue`），不搶 `webApps` 鎖。
+- 本機 Local 測試清單：`catalog.local` 已登記 `"times-grid": "九九乘法點陣盤"`；執行 `catalog.mjs --refresh` 時因本機連線 `peterkuo.github.io:443` 逾時未完成刷新（待網路恢復後重跑刷新）。
+- GitHub 公開目錄（`webApps`）：已透過投遞箱排隊（`publish-app.mjs times-grid --publish --queue`），queue **id `43`**（`v001` / `65c3670643f37ab01aa80599951bba7e929ae067` / `status: pending`），待 `webApps` 窗口批次 `flush`。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -40,6 +40,8 @@ node tools/preview.mjs
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 - 儲存庫：`https://github.com/peterkuo/times-grid`（公開、`main` 分支根目錄 Pages）
 - 正式網址：`https://peterkuo.github.io/times-grid/`
+- 首次發布提交：`65c3670643f37ab01aa80599951bba7e929ae067`（Pages build `1503233253` `built`、deployment `8842312184` `state: success`，2026-12-25T11:21:54Z）
+- 線上 HTTP 實測註記：本機對 `peterkuo.github.io:443` 連線逾時（`curl (28)`），尚未能從本機直接 HTTP GET 核對線上 `index.html`/`version.js`/`offline.html`/`history/index.json`（GitHub API 端已確認部署 `success`）。
 
 ## 統計、搜尋驗證及索引狀態
 - 僅於正式站 `https://peterkuo.github.io/times-grid/`（及 `index.html`）連線可見時送出一次 GoatCounter 匿名瀏覽計數（`taione.goatcounter.com`）；排除本機、網址參數與離線檔。Google Search Console 未設定。
