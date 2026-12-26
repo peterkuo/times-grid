@@ -41,46 +41,102 @@ const TIMES_GRID_CORE = (() => {
     return out;
   }
 
-  function pickNextPair(families, prevA, prevB, rng = Math.random) {
+  const ALL_PRODUCTS = (() => {
+    const s = new Set();
+    for (let r = 1; r <= 9; r++) {
+      for (let c = 1; c <= 9; c++) s.add(r * c);
+    }
+    return [...s].sort((x, y) => x - y);
+  })();
+  const ALL_PRODUCT_SET = new Set(ALL_PRODUCTS);
+
+  const HEAT_WEIGHTS = [6, 4, 2, 1, 0.5];
+
+  function pickNextPair(families, prevA, prevB, rng = Math.random, heat = null) {
     const pool = candidatePairs(families);
     const filtered = pool.length > 1
       ? pool.filter(([r, c]) => !(r === prevA && c === prevB))
       : pool;
-    const idx = Math.floor(rng() * filtered.length) % filtered.length;
-    return filtered[Math.max(0, idx)];
+    if (!heat || typeof heat !== 'object') {
+      const idx = Math.floor(rng() * filtered.length) % filtered.length;
+      return filtered[Math.max(0, idx)];
+    }
+    let total = 0;
+    const weights = filtered.map(([r, c]) => {
+      const lv = heatLevel(heat[factKey(r, c)] || 0);
+      const w = HEAT_WEIGHTS[lv] ?? 1;
+      total += w;
+      return w;
+    });
+    let target = Math.max(0, Math.min(0.999999, rng())) * total;
+    for (let i = 0; i < filtered.length; i++) {
+      target -= weights[i];
+      if (target <= 0) return filtered[i];
+    }
+    return filtered[filtered.length - 1];
   }
 
   function buildChoices(answer, slot, a, b, rng = Math.random) {
     const set = new Set([answer]);
     const isFactor = slot === 'row' || slot === 'col';
-    const candidates = isFactor
-      ? [answer - 1, answer + 1, answer - 2, answer + 2, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-      : [
-          answer + b, answer - b, answer + a, answer - a,
-          answer + 1, answer - 1, answer + 2, answer - 2,
-          answer + 10, answer - 10, (a + 1) * b, Math.max(1, a - 1) * b
-        ];
-    const valid = candidates.filter(v => Number.isInteger(v) && v >= 1 && v <= (isFactor ? 9 : 81) && v !== answer);
-    // Shuffle candidate distractors deterministically via provided rng
-    for (let i = valid.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [valid[i], valid[j]] = [valid[j], valid[i]];
+    const shuffle = arr => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+    if (isFactor) {
+      const near = shuffle([answer - 1, answer + 1, answer - 2, answer + 2]
+        .filter(v => Number.isInteger(v) && v >= 1 && v <= 9 && v !== answer));
+      const rest = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(v => v !== answer && !near.includes(v)));
+      for (const v of [...near, ...rest]) {
+        if (set.size >= 4) break;
+        set.add(v);
+      }
+    } else {
+      // Prioritize plausible 9x9 table products: off-by-one factor products, digit swap, then nearest table products.
+      const primary = [];
+      const addIfValid = (r, c) => {
+        if (r >= 1 && r <= 9 && c >= 1 && c <= 9) {
+          const p = r * c;
+          if (p !== answer && !primary.includes(p)) primary.push(p);
+        }
+      };
+      addIfValid(a - 1, b);
+      addIfValid(a + 1, b);
+      addIfValid(a, b - 1);
+      addIfValid(a, b + 1);
+      addIfValid(a - 1, b + 1);
+      addIfValid(a + 1, b - 1);
+      if (answer >= 12) {
+        const swapped = (answer % 10) * 10 + Math.floor(answer / 10);
+        if (swapped !== answer && ALL_PRODUCT_SET.has(swapped) && !primary.includes(swapped)) {
+          primary.push(swapped);
+        }
+      }
+      shuffle(primary);
+      for (const v of primary) {
+        if (set.size >= 4) break;
+        set.add(v);
+      }
+      if (set.size < 4) {
+        const nearby = ALL_PRODUCTS
+          .filter(v => v !== answer && !set.has(v))
+          .sort((x, y) => Math.abs(x - answer) - Math.abs(y - answer))
+          .slice(0, 8);
+        shuffle(nearby);
+        for (const v of nearby) {
+          if (set.size >= 4) break;
+          set.add(v);
+        }
+      }
+      for (const v of ALL_PRODUCTS) {
+        if (set.size >= 4) break;
+        if (!set.has(v)) set.add(v);
+      }
     }
-    for (const v of valid) {
-      if (set.size >= 4) break;
-      set.add(v);
-    }
-    let fallback = isFactor ? 1 : 2;
-    while (set.size < 4) {
-      if (!set.has(fallback)) set.add(fallback);
-      fallback++;
-    }
-    const list = [...set];
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
+    return shuffle([...set]);
   }
 
   function parseHash(rawHash) {
@@ -100,6 +156,8 @@ const TIMES_GRID_CORE = (() => {
     if (mode === 'explore' || mode === 'missing') out.mode = mode;
     const slot = params.get('slot');
     if (slot === 'mix' || slot === 'factor' || slot === 'product') out.slot = slot;
+    const m = params.get('m');
+    if (m === 'row' || m === 'col' || m === 'prod') out.missingSlot = m;
     if (params.has('f')) {
       out.families = normalizeFamilies(params.get('f').split(','));
     }
@@ -118,7 +176,7 @@ const TIMES_GRID_CORE = (() => {
     return clean;
   }
 
-  return { clampFactor, factKey, heatLevel, normalizeFamilies, candidatePairs, pickNextPair, buildChoices, parseHash, sanitizeHeat };
+  return { clampFactor, factKey, heatLevel, normalizeFamilies, candidatePairs, pickNextPair, buildChoices, parseHash, sanitizeHeat, ALL_PRODUCTS };
 })();
 
 if (typeof module !== 'undefined') {
@@ -229,7 +287,7 @@ if (typeof document !== 'undefined') {
       b: fromHash.b || 8,
       mode: fromHash.mode || 'explore',
       slotMode: fromHash.slot || 'mix',
-      missingSlot: 'row', // 'row' | 'col' | 'prod'
+      missingSlot: fromHash.missingSlot || 'row', // 'row' | 'col' | 'prod'
       quizChoices: [],
       quizSolved: false,
       quizHintShown: false,
@@ -311,12 +369,18 @@ if (typeof document !== 'undefined') {
       const node = el('toast');
       if (!node) return;
       node.textContent = text;
+      if (typeof node.showPopover === 'function') {
+        try { node.showPopover(); } catch {}
+      }
       node.classList.add('is-open');
       node.setAttribute('aria-hidden', 'false');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         node.classList.remove('is-open');
         node.setAttribute('aria-hidden', 'true');
+        if (typeof node.hidePopover === 'function') {
+          try { node.hidePopover(); } catch {}
+        }
       }, 1850);
     }
 
@@ -365,11 +429,15 @@ if (typeof document !== 'undefined') {
         dot.dataset.r = String(r);
         dot.dataset.c = String(c);
         dot.setAttribute('role', 'gridcell');
+        dot.tabIndex = -1;
         dot.onclick = () => {
           stopSweep();
-          if (state.mode === 'missing' && !state.quizSolved) {
-            revealHint();
-            return;
+          if (state.mode === 'missing') {
+            if (!state.quizSolved) {
+              revealHint();
+              return;
+            }
+            setMode('explore', { keepPair: true });
           }
           selectPair(r, c, { record: true, sound: true });
         };
@@ -382,6 +450,7 @@ if (typeof document !== 'undefined') {
         hc.dataset.r = String(r);
         hc.dataset.c = String(c);
         hc.setAttribute('role', 'gridcell');
+        hc.tabIndex = -1;
         hc.onclick = () => {
           stopSweep();
           if (state.mode === 'missing') {
@@ -406,6 +475,42 @@ if (typeof document !== 'undefined') {
       famButtons.set(f, btn);
     }
 
+    // Roving tabindex keyboard navigation inside 9x9 grids (eliminates 162-stop Tab trap).
+    function attachGridNav(gridNode, cells) {
+      gridNode.addEventListener('keydown', event => {
+        const target = event.target.closest('button[data-r][data-c]');
+        if (!target) return;
+        let r = Number(target.dataset.r);
+        let c = Number(target.dataset.c);
+        if (event.key === 'ArrowUp') r = Math.max(1, r - 1);
+        else if (event.key === 'ArrowDown') r = Math.min(9, r + 1);
+        else if (event.key === 'ArrowLeft') c = Math.max(1, c - 1);
+        else if (event.key === 'ArrowRight') c = Math.min(9, c + 1);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = cells[(r - 1) * 9 + (c - 1)]?.node;
+        if (next) {
+          for (const item of cells) item.node.tabIndex = -1;
+          next.tabIndex = 0;
+          next.focus();
+        }
+      });
+    }
+    attachGridNav(dotGrid, dotCells);
+    attachGridNav(heatGrid, heatCells);
+
+    function syncGridTabIndex() {
+      const activeIdx = (state.a - 1) * 9 + (state.b - 1);
+      for (const cells of [dotCells, heatCells]) {
+        const hasFocus = cells.some(item => item.node === document.activeElement);
+        if (hasFocus) continue;
+        for (let i = 0; i < cells.length; i++) {
+          cells[i].node.tabIndex = i === activeIdx ? 0 : -1;
+        }
+      }
+    }
+
     function stopSweep() {
       if (sweepTimer !== null) {
         clearTimeout(sweepTimer);
@@ -423,8 +528,12 @@ if (typeof document !== 'undefined') {
         stopSweep();
         return;
       }
-      if (state.mode === 'missing' && !state.quizSolved) {
+      if (state.mode === 'missing' && !state.quizSolved && !state.quizHintShown) {
         state.quizHintShown = true;
+        state.quizStatusKey = state.missingSlot === 'row'
+          ? 'hintShownRow'
+          : state.missingSlot === 'col' ? 'hintShownCol' : 'hintShownProd';
+        renderControls();
       }
       state.playing = true;
       state.sweepRow = 0;
@@ -447,10 +556,20 @@ if (typeof document !== 'undefined') {
       tick();
     }
 
-    function bumpHeat(a, b, weight = 1) {
+    function bumpHeat(a, b, weight = 1, { cap = 99 } = {}) {
       const key = TIMES_GRID_CORE.factKey(a, b);
-      const next = Math.min(99, (saved.heat[key] || 0) + weight);
+      const cur = saved.heat[key] || 0;
+      if (cur >= cap) return;
+      const next = Math.min(cap, cur + weight);
+      if (next === cur) return;
       saved.heat[key] = next;
+      if (state.undoBackup) {
+        state.undoBackup = null;
+        const undoBtn = el('undoHeatBtn');
+        const clearStatus = el('clearStatus');
+        if (undoBtn) undoBtn.hidden = true;
+        if (clearStatus) clearStatus.textContent = '';
+      }
       persist();
     }
 
@@ -458,7 +577,7 @@ if (typeof document !== 'undefined') {
       state.a = TIMES_GRID_CORE.clampFactor(a);
       state.b = TIMES_GRID_CORE.clampFactor(b);
       state.lastSwapText = '';
-      if (opts.record) bumpHeat(state.a, state.b, 1);
+      if (opts.record) bumpHeat(state.a, state.b, 1, { cap: 1 });
       if (opts.sound) playTap(state.a, state.b);
       render();
     }
@@ -477,17 +596,23 @@ if (typeof document !== 'undefined') {
         render();
         return;
       }
-      // Show dashed ghost outline of previous orientation briefly so kids see identical area!
+      if (prevA === prevB) {
+        state.lastSwapText = tr('swapProof', { a: prevA, b: prevB, p: prevA * prevB });
+        playNote(659.25, 0.16, 0.08);
+        render();
+        return;
+      }
+      // Show dashed ghost outline of previous orientation long enough for learners to compare equal areas.
       const ghost = el('ghostFrame');
       positionFrame(ghost, prevA, prevB);
       ghost.classList.add('is-visible');
       clearTimeout(ghostTimer);
-      ghostTimer = setTimeout(() => ghost.classList.remove('is-visible'), 950);
+      ghostTimer = setTimeout(() => ghost.classList.remove('is-visible'), 2200);
 
       state.a = prevB;
       state.b = prevA;
       state.lastSwapText = tr('swapProof', { a: prevA, b: prevB, p: prevA * prevB });
-      bumpHeat(state.a, state.b, 1);
+      bumpHeat(state.a, state.b, 1, { cap: 1 });
       playNote(587.33, 0.14, 0.09);
       setTimeout(() => playNote(783.99, 0.18, 0.09), 75);
       render();
@@ -530,7 +655,7 @@ if (typeof document !== 'undefined') {
 
     function startQuestion() {
       stopSweep();
-      const [na, nb] = TIMES_GRID_CORE.pickNextPair(saved.families, state.a, state.b);
+      const [na, nb] = TIMES_GRID_CORE.pickNextPair(saved.families, state.a, state.b, Math.random, saved.heat);
       state.a = na;
       state.b = nb;
       state.missingSlot = pickSlot();
@@ -560,7 +685,7 @@ if (typeof document !== 'undefined') {
         state.quizSolved = true;
         state.quizWrongPick = null;
         state.quizStatusKey = 'correctMsg';
-        bumpHeat(state.a, state.b, 2);
+        bumpHeat(state.a, state.b, state.quizHintShown ? 1 : 2);
         playSuccessChord();
         render();
       } else {
@@ -620,15 +745,20 @@ if (typeof document !== 'undefined') {
 
       const playBtn = el('playBtn');
       playBtn.dataset.playing = playing ? 'true' : 'false';
+      playBtn.classList.toggle('primary-pill', !masked);
       el('playLabel').textContent = tr(playing ? 'stopRows' : 'playRows');
       playBtn.setAttribute('aria-label', tr(playing ? 'stopRows' : 'playRows'));
 
       const caption = el('eqCaption');
       caption.classList.toggle('is-counting', playing);
       if (playing && sweepRow > 0) {
-        const steps = [];
-        for (let r = 1; r <= sweepRow; r++) steps.push(r * b);
-        caption.textContent = steps.join(' · ');
+        if (masked) {
+          caption.textContent = Array.from({ length: sweepRow }, () => '●').join(' · ');
+        } else {
+          const steps = [];
+          for (let r = 1; r <= sweepRow; r++) steps.push(r * b);
+          caption.textContent = steps.join(' · ');
+        }
       } else if (masked) {
         if (missingSlot === 'row') caption.textContent = tr('eqMissingRow', { b, p });
         else if (missingSlot === 'col') caption.textContent = tr('eqMissingCol', { a, p });
@@ -646,12 +776,12 @@ if (typeof document !== 'undefined') {
         const idx = i + 1;
         trayColNums[i].classList.toggle('is-active', (!masked || (quizHintShown && missingSlot !== 'col') || missingSlot === 'row') && idx <= b);
         trayRowNums[i].classList.toggle('is-active', (!masked || (quizHintShown && missingSlot !== 'row') || missingSlot === 'col') && idx <= a);
-        trayRowNums[i].classList.toggle('is-sweep', playing && idx === sweepRow);
+        trayRowNums[i].classList.toggle('is-sweep', playing && idx === sweepRow && !(masked && missingSlot === 'row'));
       }
 
       for (const { r, c, node } of dotCells) {
         const inside = r <= a && c <= b;
-        node.classList.remove('is-on', 'is-band-alt', 'is-clue', 'is-clue-row', 'is-sweep', 'is-dim-row', 'is-masked');
+        node.classList.remove('is-on', 'is-quad-alt', 'is-quad-deep', 'is-clue', 'is-clue-row', 'is-sweep', 'is-dim-row', 'is-masked');
         if (masked) {
           if (!quizHintShown) {
             // Show subtle non-spoiling clue: for ?×b show single sample row of b dots; for a×? show left column of a dots.
@@ -668,7 +798,8 @@ if (typeof document !== 'undefined') {
             else node.classList.add('is-dim-row', 'is-on');
           } else {
             node.classList.add('is-on');
-            if (r % 2 === 0) node.classList.add('is-band-alt');
+            if (r > 5 && c > 5) node.classList.add('is-quad-deep');
+            else if (r > 5 || c > 5) node.classList.add('is-quad-alt');
           }
         }
         node.setAttribute('aria-label', r + ' × ' + c + ' = ' + (r * c));
@@ -777,6 +908,7 @@ if (typeof document !== 'undefined') {
       renderControls();
       renderHeatmap();
       renderSound();
+      syncGridTabIndex();
     }
 
     // Share current configuration (R053: interactive learning tool with URL parameters).
@@ -792,6 +924,7 @@ if (typeof document !== 'undefined') {
       h.set('mode', state.mode);
       if (saved.families.length) h.set('f', saved.families.join(','));
       if (state.slotMode !== 'mix') h.set('slot', state.slotMode);
+      if (state.mode === 'missing') h.set('m', state.missingSlot);
       url.hash = h.toString();
       const link = url.toString();
 
@@ -861,7 +994,7 @@ if (typeof document !== 'undefined') {
     el('bInc').onclick = () => { stopSweep(); selectPair(state.a, state.b + 1, { record: true, sound: true }); };
     el('randomBtn').onclick = () => {
       stopSweep();
-      const [na, nb] = TIMES_GRID_CORE.pickNextPair(saved.families, state.a, state.b);
+      const [na, nb] = TIMES_GRID_CORE.pickNextPair(saved.families, state.a, state.b, Math.random, saved.heat);
       selectPair(na, nb, { record: true, sound: true });
     };
 
@@ -921,12 +1054,27 @@ if (typeof document !== 'undefined') {
       if (event.key === '?' && !dialog.open) {
         event.preventDefault();
         el('help').click();
+      } else if (!dialog.open && event.key === ' ' && tag !== 'BUTTON') {
+        event.preventDefault();
+        startSweep();
       } else if (!dialog.open && state.mode === 'explore') {
         if (event.key === 'ArrowUp') { event.preventDefault(); stopSweep(); selectPair(state.a - 1, state.b, { record: true, sound: true }); }
         else if (event.key === 'ArrowDown') { event.preventDefault(); stopSweep(); selectPair(state.a + 1, state.b, { record: true, sound: true }); }
         else if (event.key === 'ArrowLeft') { event.preventDefault(); stopSweep(); selectPair(state.a, state.b - 1, { record: true, sound: true }); }
         else if (event.key === 'ArrowRight') { event.preventDefault(); stopSweep(); selectPair(state.a, state.b + 1, { record: true, sound: true }); }
         else if (event.key.toLowerCase() === 's') { event.preventDefault(); swapFactors(); }
+      } else if (!dialog.open && state.mode === 'missing') {
+        if (/^[1-4]$/.test(event.key) && !state.quizSolved) {
+          const btns = el('choices').querySelectorAll('button.choice-btn');
+          const btn = btns[Number(event.key) - 1];
+          if (btn) { event.preventDefault(); btn.click(); }
+        } else if (event.key.toLowerCase() === 'h' && !state.quizSolved) {
+          event.preventDefault();
+          revealHint();
+        } else if (event.key === 'Enter' && state.quizSolved && tag !== 'BUTTON') {
+          event.preventDefault();
+          startQuestion();
+        }
       }
     });
 
@@ -945,7 +1093,7 @@ if (typeof document !== 'undefined') {
       state.lastSwapText = '';
       if (h.mode === 'missing') {
         state.mode = 'missing';
-        state.missingSlot = pickSlot();
+        state.missingSlot = h.missingSlot || pickSlot();
         state.quizChoices = TIMES_GRID_CORE.buildChoices(correctAnswer(), state.missingSlot, state.a, state.b);
         state.quizSolved = false;
         state.quizHintShown = false;
@@ -962,7 +1110,7 @@ if (typeof document !== 'undefined') {
 
     translate();
     if (state.mode === 'missing') {
-      state.missingSlot = pickSlot();
+      state.missingSlot = fromHash.missingSlot || pickSlot();
       state.quizChoices = TIMES_GRID_CORE.buildChoices(correctAnswer(), state.missingSlot, state.a, state.b);
       render();
     }

@@ -13,7 +13,7 @@
 - 9×9 底部熱度圖為連續緊湊矩陣（類似棋盤／月曆），在 390px 手機上單格約 31–34px；所有主操作按鈕（頁首、模式、加減、交換、逐排數、家族籌碼、選項、提示、下一題、說明內控件）均維持 ≥ 44px。
 
 ## 檔案分工、資料保存、版本與快取機制
-- 核心檔案：`index.html`、`style.css`、`app.js`（含純邏輯 `TIMES_GRID_CORE` 供測試匯入）、`locales.js`（18 語系）、`version.js`（`v001`）、`sw.js`、`site.js`、`download.js`、`versions.js`、`manifest.webmanifest`、`icons/app-{180,192,512}.png`、`offline.html`、`history/index.json`。
+- 核心檔案：`index.html`、`style.css`、`app.js`（含純邏輯 `TIMES_GRID_CORE` 供測試匯入）、`locales.js`（18 語系）、`version.js`（`v002`）、`sw.js`、`site.js`、`download.js`、`versions.js`、`manifest.webmanifest`、`icons/app-{180,192,512}.png`、`offline.html`、`history/index.json`。
 - 資料保存：僅留本機 `times-grid.state.v1`（`schemaVersion: 1`，含 `heat`、`families`、`sound`）與 `times-grid.language`；損毀 JSON 自動安全降級，並附全域錯誤逃生橫幅。
 - 快取隔離：瀏覽器／公開清單入口採 `browser` 快取自動查版；主畫面獨立安裝版採 `manual` 快取並由「？」內手動更新；`offline.html` 固定版本無更新碼。
 
@@ -24,6 +24,11 @@
 ## 本次更新的通用偏好與範本同步狀態
 - 開工時已完整閱讀 `webapp-kit/AGENTS.md`、`START.md`、`docs/TASTE.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md` 與 `docs/KNOWLEDGE.md`，基準紀錄於 `.webapp-kit`。
 - 2026-12-25 以 `v001 · Beta` 首版建立；轉正（移除 `Beta` 標記）前須依規定通過 5 角色黑盒假人驗貨（Persona QA）。
+- 2026-12-26 依 `docs/REVIEW.md` 完成 `v002` 修繕：
+  1. **反推模式逐排數防暴雷與狀態同步**：反推未解題時按 `#playBtn` 改以節奏點（`● · ●`）播放並隱藏缺排軸高亮、同步鎖定 `#hintBtn`；答對後點擊 `#dotGrid` 自動切回探索模式，杜絕左右面板脫鉤。
+  2. **熟練熱度分層與復原防覆蓋**：探索點擊／交換最高升至 `lv1`（看過），反推答對才升 `lv2–lv4`；新進度寫入時自動失效舊 `undoBackup` 與 `#undoHeatBtn`。
+  3. **手機直向首屏與單一主焦點**：收斂 `max-width: 900px` 點陣盤與垂直間距，讓反推四選一與 `Hint`/`Next` 完整落入 `390×844` 首屏；`.fam-chip[aria-pressed="true"]` 改為柔和淺綠框線，反推模式 `#playBtn` 降為次要淺底；`#toast` 升級 `popover="manual"`（R098）。
+  4. **教學護城河與鍵盤流**：點陣盤加入 `5+n` 虛線基準線與象限色階、交換殘影延長至 `2200ms`（`a===b` 略過）、`buildChoices` 僅選真實 9×9 鄰近積、`pickNextPair` 依熱度反向加權優先出弱項、分享 `#hash` 補上 `&m=` 鎖定缺格、9×9 格改 roving `tabindex` 並補上 `Space`/`1–4`/`H`/`Enter` 快捷鍵。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
 - 本機 Local 測試清單：`catalog.local` 已登記 `"times-grid": "九九乘法點陣盤"`；執行 `catalog.mjs --refresh` 時因本機連線 `peterkuo.github.io:443` 逾時未完成刷新（待網路恢復後重跑刷新）。
@@ -47,9 +52,8 @@ node tools/preview.mjs
 - 僅於正式站 `https://peterkuo.github.io/times-grid/`（及 `index.html`）連線可見時送出一次 GoatCounter 匿名瀏覽計數（`taione.goatcounter.com`）；排除本機、網址參數與離線檔。Google Search Console 未設定。
 
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`：20 / 20 PASS（含 18 語系完整度、`offline.html` 一致性與白名單、SW 快取隔離、歷史版隔離、GoatCounter 隱私隔離、零孤兒控件、`TIMES_GRID_CORE` 邏輯單元測試）。
-- `webapp-kit/tools/stability-lint.mjs times-grid`：PASS（0 error, 0 warn）。
-- `webapp-kit/tools/knowledge-check.mjs times-grid`：PASS（0 error, 0 warn）。
+- `node --test tools/verify.mjs`：20 / 20 PASS（含 18 語系完整度、`offline.html` 一致性與白名單、SW 快取隔離、歷史版隔離、GoatCounter 隱私隔離、零孤兒控件、`TIMES_GRID_CORE` 9×9 真實積誘答／弱項加權／`&m=` hash 單元測試）。
+- `webapp-kit/tools/stability-lint.mjs times-grid`：PASS（0 error, 0 warn；含 R098 Top Layer Toast）。
 - `webapp-kit/tools/stability-smoke.mjs times-grid`：PASS（5 / 5 gates）。
 - 無頭 Edge CDP 深度互動驗證：PASS（桌面 1280×800 零捲軸 `scrollHeight=800`、手機直向 390×844 `scrollWidth=390`、手機橫向 844×390 零溢位；`zh-TW`/`en`/`de`/`ar` RTL 零溢位；主按鈕均 ≥ 44×44px；點陣點擊、交換殘影、逐排數播放／停止、家族 7/8/9 篩選、反推模式提示／作答、清除＋復原、`#hash` 深連結與損毀儲存復原、`file://` 開啟 `offline.html` 皆 0 `console.error` / 0 `pageerror` / 0 失敗請求）。
 - 實機待測：iPhone Safari / 主畫面頂端安全區清晰度、實際觸控握持、iOS/Android 實體靜音鍵與 WebAudio 行為、主畫面圖示名稱與系統分享選單。

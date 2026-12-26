@@ -373,9 +373,19 @@ test('times-grid core math, families, choices, hash and heat sanitization', () =
   const prodChoices = core.buildChoices(56, 'prod', 7, 8, () => 0.6);
   assert.equal(prodChoices.length, 4);
   assert.equal(new Set(prodChoices).size, 4);
-  assert.ok(prodChoices.includes(56) && prodChoices.every(v => v >= 1 && v <= 81));
-  const parsed = core.parseHash('#a=7&b=8&mode=missing&f=7,8,9,99&slot=factor');
-  assert.deepEqual(parsed, { a: 7, b: 8, mode: 'missing', families: [7, 8, 9], slot: 'factor' });
+  assert.ok(prodChoices.includes(56) && prodChoices.every(v => core.ALL_PRODUCTS.includes(v)));
+  // Weak-fact weighting favors lv0 facts over lv4 facts
+  const heat = {};
+  for (let r = 1; r <= 9; r++) for (let c = 1; c <= 9; c++) heat[r + 'x' + c] = 10;
+  heat['7x8'] = 0;
+  let pickedWeak = 0;
+  for (let i = 0; i < 40; i++) {
+    const [wa, wb] = core.pickNextPair([7], 7, 2, () => i / 40, heat);
+    if (wa === 7 && wb === 8) pickedWeak++;
+  }
+  assert.ok(pickedWeak >= 4, 'heat-weighted picker should surface unpracticed facts much more often');
+  const parsed = core.parseHash('#a=7&b=8&mode=missing&f=7,8,9,99&slot=factor&m=col');
+  assert.deepEqual(parsed, { a: 7, b: 8, mode: 'missing', families: [7, 8, 9], slot: 'factor', missingSlot: 'col' });
   const bad = core.parseHash('#a=99&b=-2&mode=hack&f=0,abc');
   assert.deepEqual(bad, { families: [] });
   assert.deepEqual(core.sanitizeHeat({ '7x8': 3, '0x5': 2, bad: 1, '9x9': 999 }), { '7x8': 3, '9x9': 99 });
