@@ -61,3 +61,5 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - 目前 GitHub CLI 憑證權限僅含 `gist`、`read:org`、`repo`（無 `workflow` scope），首次推送已移除 `.github/workflows/verify.yml`；待授權 `workflow` scope 後可補回 CI 工作流程。
 - 本版為 `v001 · Beta` 試作版，待實際親子試用回饋後微調木琴音色／節奏速度、視覺細節與完成 5 角色 Persona QA 再評估轉正。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
