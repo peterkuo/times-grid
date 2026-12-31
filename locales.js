@@ -82,7 +82,8 @@ const messages = {
     "moreApps": "More apps by TaiOne ↗",
     "fatalText": "Something unexpected happened.",
     "fatalReload": "Reload",
-    "fatalReset": "Reset saved data"
+    "fatalReset": "Reset saved data",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -165,7 +166,8 @@ const messages = {
     "moreApps": "查看 TaiOne 的其他應用程式 ↗",
     "fatalText": "發生未預期的錯誤。",
     "fatalReload": "重新載入",
-    "fatalReset": "重設紀錄"
+    "fatalReset": "重設紀錄",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -248,7 +250,8 @@ const messages = {
     "moreApps": "查看 TaiOne 的其他应用 ↗",
     "fatalText": "发生了意外错误。",
     "fatalReload": "重新加载",
-    "fatalReset": "重置记录"
+    "fatalReset": "重置记录",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -331,7 +334,8 @@ const messages = {
     "moreApps": "TaiOne の他のアプリ ↗",
     "fatalText": "問題が発生しました。",
     "fatalReload": "再読み込み",
-    "fatalReset": "記録をリセット"
+    "fatalReset": "記録をリセット",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -414,7 +418,8 @@ const messages = {
     "moreApps": "TaiOne의 다른 앱 보기 ↗",
     "fatalText": "예상치 못한 오류가 발생했어요.",
     "fatalReload": "새로고침",
-    "fatalReset": "기록 초기화"
+    "fatalReset": "기록 초기화",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -497,7 +502,8 @@ const messages = {
     "moreApps": "Más apps de TaiOne ↗",
     "fatalText": "Ocurrió un error inesperado.",
     "fatalReload": "Recargar",
-    "fatalReset": "Restablecer datos"
+    "fatalReset": "Restablecer datos",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -580,7 +586,8 @@ const messages = {
     "moreApps": "Mais apps de TaiOne ↗",
     "fatalText": "Algo inesperado aconteceu.",
     "fatalReload": "Recarregar",
-    "fatalReset": "Redefinir dados"
+    "fatalReset": "Redefinir dados",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -663,7 +670,8 @@ const messages = {
     "moreApps": "Autres applis TaiOne ↗",
     "fatalText": "Une erreur est survenue.",
     "fatalReload": "Recharger",
-    "fatalReset": "Réinitialiser"
+    "fatalReset": "Réinitialiser",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -746,7 +754,8 @@ const messages = {
     "moreApps": "Mehr Apps von TaiOne ↗",
     "fatalText": "Etwas ist schiefgelaufen.",
     "fatalReload": "Neu laden",
-    "fatalReset": "Daten zurücksetzen"
+    "fatalReset": "Daten zurücksetzen",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -829,7 +838,8 @@ const messages = {
     "moreApps": "Altre app di TaiOne ↗",
     "fatalText": "Errore imprevisto.",
     "fatalReload": "Ricarica",
-    "fatalReset": "Reimposta dati"
+    "fatalReset": "Reimposta dati",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -912,7 +922,8 @@ const messages = {
     "moreApps": "Другие приложения TaiOne ↗",
     "fatalText": "Произошла ошибка.",
     "fatalReload": "Обновить",
-    "fatalReset": "Сбросить данные"
+    "fatalReset": "Сбросить данные",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -995,7 +1006,8 @@ const messages = {
     "moreApps": "TaiOne diğer uygulamalar ↗",
     "fatalText": "Beklenmedik bir hata oluştu.",
     "fatalReload": "Yenile",
-    "fatalReset": "Verileri sıfırla"
+    "fatalReset": "Verileri sıfırla",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1078,7 +1090,8 @@ const messages = {
     "moreApps": "تطبيقات أخرى من TaiOne ↗",
     "fatalText": "حدث خطأ غير متوقع.",
     "fatalReload": "إعادة التحميل",
-    "fatalReset": "إعادة ضبط البيانات"
+    "fatalReset": "إعادة ضبط البيانات",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1161,7 +1174,8 @@ const messages = {
     "moreApps": "TaiOne के और ऐप ↗",
     "fatalText": "कुछ अप्रत्याशित हुआ।",
     "fatalReload": "रीलोड",
-    "fatalReset": "डेटा रीसेट करें"
+    "fatalReset": "डेटा रीसेट करें",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1244,7 +1258,8 @@ const messages = {
     "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
     "fatalText": "অপ্রত্যাশিত ত্রুটি হয়েছে।",
     "fatalReload": "রিলোড",
-    "fatalReset": "ডেটা রিসেট"
+    "fatalReset": "ডেটা রিসেট",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1327,7 +1342,8 @@ const messages = {
     "moreApps": "Aplikasi lain dari TaiOne ↗",
     "fatalText": "Terjadi kesalahan.",
     "fatalReload": "Muat ulang",
-    "fatalReset": "Reset data"
+    "fatalReset": "Reset data",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1410,7 +1426,8 @@ const messages = {
     "moreApps": "Ứng dụng khác của TaiOne ↗",
     "fatalText": "Đã xảy ra lỗi.",
     "fatalReload": "Tải lại",
-    "fatalReset": "Đặt lại dữ liệu"
+    "fatalReset": "Đặt lại dữ liệu",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1493,7 +1510,8 @@ const messages = {
     "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
     "fatalText": "เกิดข้อผิดพลาด",
     "fatalReload": "โหลดใหม่",
-    "fatalReset": "รีเซ็ตข้อมูล"
+    "fatalReset": "รีเซ็ตข้อมูล",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
